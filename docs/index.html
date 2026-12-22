@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>G850 RomDump Web</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='2' width='24' height='28' rx='4' fill='%23334155'/%3E%3Crect x='7' y='5' width='18' height='8' rx='1.5' fill='%2399f6e4'/%3E%3Cpath d='M16 16v8m-4-4 4 4 4-4' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='2' width='24' height='28' rx='4' fill='%2334363e' stroke='%23ecece8'/%3E%3Crect x='7' y='5' width='18' height='8' rx='1.5' fill='%23c6d8b8'/%3E%3Cpath d='M16 16v8m-4-4 4 4 4-4' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -94,6 +94,15 @@
     </table></div>
   </section>
 </main>
+
+<section class="card join-card">
+  <div class="join-text">
+    <h2 data-en="Join a split ROM">ばらばらの ROM をまとめる</h2>
+    <p class="hint" data-en="Puts the files of a ROM dumped page by page (as g800 keeps it: base.txt, rom00.txt, rom01.txt ..., rom00.bin, rom00-c000.ihx, bank0.bin) into one ROM file for the PC-G850 emulator. Choose all the files in the folder. It does not touch what came above.">頁ごとに吸い出した ROM（g800 の形の base.txt、rom00.txt、rom01.txt …、rom00.bin、rom00-c000.ihx、bank0.bin）を、PC-G850 エミュレータで使える 1 つの ROM ファイルにします。フォルダの中のファイルを全部選んでください。上の受け取ったものには触りません。</p>
+  </div>
+  <button id="join" type="button" data-en="Choose the files and join...">ファイルを選んでまとめる...</button>
+  <input id="joinFiles" type="file" multiple accept=".txt,.ihx,.hex,.bin" hidden>
+</section>
 
 <details class="card log-card" open>
   <summary data-en="Log">ログ</summary>

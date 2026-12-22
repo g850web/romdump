@@ -127,6 +127,16 @@ def main():
         page.wait_for_function("g850test.log().trim().split('\\n').at(-1).includes('PC-E200（5 頁）を開きました')")
         check(page.locator("#units .badge.once").count() == 6, "読み直しの途中で機種を変えても、あとの機種が開く")
 
+        # g800 の形のばらばらの ROM（base.txt と rom00.txt〜rom04.txt）をまとめる。
+        split = [{"name": "base.txt", "mimeType": "text/plain", "buffer": intel_hex(0, base).encode()}]
+        split += [{"name": f"rom{p:02x}.txt", "mimeType": "text/plain", "buffer": intel_hex(0x1000, rom[p * PAGE:(p + 1) * PAGE]).encode()} for p in range(PAGES)]
+        with page.expect_download() as info:
+            page.set_input_files("#joinFiles", files=split)
+        path = out / "e2e-joined.rom"
+        info.value.save_as(path)
+        page.click("dialog button:has-text('OK')")
+        check(info.value.suggested_filename == "joined.rom" and path.read_bytes() == base + rom, "ばらばらの ROM をまとめると base と頁を並べたものになる")
+
         page.click("#en")
         check("Press [Connect]" in page.inner_text("#next") and "Make the ROM file" in page.inner_text("#buildRom"), "英語に切り替わる")
         check(not errors, f"ページのエラーがない {errors}")

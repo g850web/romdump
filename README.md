@@ -33,6 +33,15 @@ PC-G850 系・PC-E200 系・PC-G800 系のポケコンの内蔵 ROM を、11 ピ
 
 頁数とポートは、[ht_deko さんの記事](https://qiita.com/ht_deko/items/87cadc38c9693b8d9615)と [fu-sen さんの readrom](https://github.com/fu-sen/readrom) によります。対応機種と時間の目安は [G850RomDump の README](https://github.com/litchi-gh/pc-g850_tools/tree/main/RomDump) と同じです。
 
+## ばらばらの ROM をまとめる
+
+頁ごとに吸い出した ROM のファイルを、PC-G850 エミュレータで使える 1 つの ROM ファイル（`joined.rom`）にします。機種の選択や、上で受け取ったものとは関係なく使えます。
+
+1. ページの下の［ファイルを選んでまとめる...］を押します。
+2. フォルダの中のファイルを全部選びます。
+
+読めるファイルは、g800 の形の `base.txt` と `rom00.txt`、`rom01.txt` … です。Intel HEX は `.ihx`・`.hex` も読み、バイナリの `rom00.bin` と `base.bin`、RAM 8KB の機種で 4KB ずつ吸い出した `rom00-c000.ihx`〜`rom00-f000.ihx`、`bank0.bin`、`bank1.bin` … も読みます。できるファイルは、base の 64 バイト（あれば）のあとに頁を順に並べたものです。途中の頁が抜けているときや、Intel HEX が途中で切れているときは、どのファイルかを出してまとめません。頁の数がどの機種とも違うときは、確かめてからまとめます。
+
 ## Windows 版との違い
 
 | | Windows 版 | Web 版 |
@@ -63,3 +72,5 @@ uv run --no-project --with playwright python tests/e2e_test.py   # Chrome での
 ## ライセンス
 
 [MIT](LICENSE)
+
+画面の文字のフォント DotGothic16（`docs/fonts/`）は、SIL Open Font License 1.1 です（[docs/fonts/OFL.txt](docs/fonts/OFL.txt)）。

@@ -33,6 +33,15 @@ The helper programs themselves were checked with the Windows app ([G850RomDump R
 
 The page counts and ports are from [ht_deko's article](https://qiita.com/ht_deko/items/87cadc38c9693b8d9615) and [fu-sen's readrom](https://github.com/fu-sen/readrom).
 
+## Joining a split ROM
+
+Puts the files of a ROM dumped page by page into one ROM file (`joined.rom`) for the PC-G850 emulator. It needs no model and does not touch what came above.
+
+1. Press [Choose the files and join...] at the bottom of the page.
+2. Choose all the files in the folder.
+
+It reads g800's `base.txt` and `rom00.txt`, `rom01.txt` ...; Intel HEX also as `.ihx` and `.hex`; the binaries `rom00.bin` and `base.bin`; `rom00-c000.ihx` to `rom00-f000.ihx` (4 KB each, dumped on an 8 KB RAM machine); and `bank0.bin`, `bank1.bin` .... The file made is the 64 bytes of the base (when there is one), then the pages in order. A page missing in the middle, or an Intel HEX file cut short, stops it with the name of the file. A page count of no model is asked about first.
+
 ## Differences from the Windows app
 
 | | Windows app | Web app |
@@ -63,3 +72,5 @@ uv run --no-project --with playwright python tests/e2e_test.py   # page test in 
 ## License
 
 [MIT](LICENSE)
+
+The font of the page, DotGothic16 (`docs/fonts/`), is under the SIL Open Font License 1.1 ([docs/fonts/OFL.txt](docs/fonts/OFL.txt)).

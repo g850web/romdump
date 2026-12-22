@@ -4,6 +4,7 @@ import { L } from "./l10n";
 import { assembleAuto, assembleManual, autoHex, autoSource, binaryOf, helperSource, manualHex, NG_LINE, ORIGIN, readIdLine, typingList } from "./core/helper";
 import { hex2, hex4, HexReceiver, HexTransfer, readTransfers } from "./core/intelHex";
 import { AUTO_USER_COMMAND, BASE_COMMAND, BASE_SIZE, crc32, hex8, MODELS, PocketModel, RUN_COMMAND } from "./core/model";
+import { joinRom, KNOWN_PAGE_COUNTS } from "./core/joinRom";
 import { BASE, DumpSession, isBase, Unit } from "./core/session";
 import { latin1, SerialLink, serialSupported } from "./serial";
 import { forget, keep, keptFor } from "./store";
@@ -409,6 +410,25 @@ async function clearReceived(): Promise<void> {
   await openSession();
 }
 
+/** Puts a ROM split as g800 keeps it into one ROM file (apart from what came: it needs no model). */
+async function joinFiles(files: File[]): Promise<void> {
+  if (files.length === 0) return;
+  let joined: ReturnType<typeof joinRom>;
+  try { joined = joinRom(new Map(await Promise.all(files.map(async f => [f.name, new Uint8Array(await f.arrayBuffer())] as const)))); }
+  catch (e) {
+    log(L("× まとめられません: ", "× Cannot join: ") + (e as Error).message);
+    await notice(L("まとめられません。\n\n", "It cannot be joined.\n\n") + (e as Error).message);
+    return;
+  }
+  const { rom, pages, hasBase, ignored } = joined;
+  const what = L(`${pages} 頁${hasBase ? "と base" : "（base なし）"}、${n0(rom.length)} バイト、CRC32 ${hex8(crc32(rom))}`, `${pages} pages${hasBase ? " and the base" : " (no base)"}, ${n0(rom.length)} bytes, CRC32 ${hex8(crc32(rom))}`);
+  if (!KNOWN_PAGE_COUNTS.includes(pages) && !await confirmBox(L(`${pages} 頁です。どの機種の頁数（${KNOWN_PAGE_COUNTS.join("・")}）とも違います。頁が抜けていたり、余分に吸い出した頁がないか確かめてください。\n\nこのまままとめますか？`,
+    `It has ${pages} pages, the page count of no model (${KNOWN_PAGE_COUNTS.join(", ")}). Check that no page is missing or dumped beyond the last.\n\nJoin it all the same?`))) return;
+  download("joined.rom", rom);
+  log(L(`joined.rom を作りました（${what}）`, `Made joined.rom (${what})`) + (ignored.length !== 0 ? L(`。使わなかったファイル: ${ignored.join("、")}`, `. Not used: ${ignored.join(", ")}`) : ""));
+  await notice(L(`ROM ファイル joined.rom を作りました（ダウンロードのフォルダ）。\n\n${what}`, `Made the ROM file joined.rom (in the downloads folder).\n\n${what}`));
+}
+
 // ---- display ----
 function updateAll(): void {
   const open = serial !== undefined;
@@ -572,6 +592,8 @@ showList.onclick = () => void showTypingList();
 importButton.onclick = () => importFile.click();
 importFile.onchange = () => { void importFiles([...importFile.files ?? []]); importFile.value = ""; };
 buildRomButton.onclick = () => void buildRom();
+$("join").onclick = () => $<HTMLInputElement>("joinFiles").click();
+$<HTMLInputElement>("joinFiles").onchange = e => { const input = e.target as HTMLInputElement; void joinFiles([...input.files ?? []]); input.value = ""; };
 exportButton.onclick = () => void exportG800();
 clearButton.onclick = () => void clearReceived();
 onDrop(files => void importFiles(files));
