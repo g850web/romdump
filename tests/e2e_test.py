@@ -4,7 +4,7 @@
 
 docs/ を手元のサーバーで配り、?test で開く（ポートの代わりに、書いたものを覚え、受けたことにする文字を渡せる）。
 乱数で作った ROM を、おまかせの補助プログラムが送る形で渡し、できた ROM ファイル、ブラウザーに残したものの読み直し、
-消す前のダウンロードと、それを読み込んで戻すことを確かめる。外へは何も送らない。
+消す前の予備のファイル（保存をやめたら消さない）と、それを読み込んで戻すことを確かめる。外へは何も送らない。
 """
 
 import random
@@ -91,17 +91,41 @@ def main():
         check("前に受け取った 6 個を読み直しました" in page.evaluate("g850test.log()"), "開き直すとブラウザーに残したものを読み直す")
         check(page.locator("#units .badge.once").count() == 6, "読み直したものが表に出る")
 
+        # 保存のダイアログの代わり：1 回目はキャンセル、2 回目は書いた中身を覚える。
+        page.evaluate("""() => {
+            let calls = 0;
+            window.saved = undefined;
+            window.showSaveFilePicker = async () => {
+                if (calls++ === 0) throw new DOMException('cancelled', 'AbortError');
+                return { createWritable: async () => ({ write: async t => { window.saved = t; }, close: async () => undefined }) };
+            };
+        }""")
         page.click("#clear")
-        with page.expect_download() as info:
-            page.click("dialog button:has-text('消す')")
-        backup = out / "e2e-received.txt"
-        info.value.save_as(backup)
+        page.click("dialog button:has-text('消す')")
+        page.wait_for_function("g850test.log().includes('消すのをやめました')")
+        check(page.locator("#units .badge.once").count() == 6, "予備のファイルの保存をキャンセルすると消さない")
+        page.click("#clear")
+        page.click("dialog button:has-text('消す')")
         page.wait_for_function("document.querySelectorAll('#units .badge.missing').length === 6")
-        check(True, "消すと、まだの状態に戻る")
+        backup = out / "e2e-received.txt"
+        backup.write_text(page.evaluate("window.saved"), encoding="latin-1", newline="")
+        check(True, "予備のファイルを保存してから消し、まだの状態に戻る")
 
         page.set_input_files("#importFile", str(backup))
         page.wait_for_function("document.querySelectorAll('#units .badge.once').length === 6")
-        check(True, "消す前のダウンロードを読み込むと元に戻る")
+        check(True, "予備のファイルを読み込むと元に戻る")
+
+        # 読み直しの途中で機種を戻しても、あとの機種が開く。
+        page.evaluate("""() => {
+            const box = document.querySelector('#model');
+            const e200 = box.selectedIndex;
+            box.selectedIndex = [...box.options].findIndex(o => o.text.includes('G850V'));
+            box.dispatchEvent(new Event('change'));
+            box.selectedIndex = e200;
+            box.dispatchEvent(new Event('change'));
+        }""")
+        page.wait_for_function("g850test.log().trim().split('\\n').at(-1).includes('PC-E200（5 頁）を開きました')")
+        check(page.locator("#units .badge.once").count() == 6, "読み直しの途中で機種を変えても、あとの機種が開く")
 
         page.click("#en")
         check("Press [Connect]" in page.inner_text("#next") and "Make the ROM file" in page.inner_text("#buildRom"), "英語に切り替わる")

@@ -26,7 +26,9 @@ const receiver = new HexReceiver();
 let serial: SerialLink | undefined;
 let session: DumpSession | undefined;
 let lastData = 0;
-let sending = false, loading = false, opening = false;
+let sending = false, loading = false;
+/** Counts the calls of openSession: only the latest one sets the session. */
+let opening = 0;
 /** The pages in the automatic helper last sent (undefined when none is waiting to run), and the parts received since. */
 let sentPages: number[] | undefined;
 let sentParts = 0, receivedParts = 0;
@@ -88,13 +90,13 @@ function modelChanged(): void {
 
 /** Makes the session for the model and reads back what this browser kept for it. */
 async function openSession(): Promise<void> {
-  const m = model(), pages = +pagesBox.value;
-  if (opening) return;
-  opening = true;
+  const m = model(), pages = +pagesBox.value, mine = ++opening;
   try {
     const s = new DumpSession(m, pages);
     let read = 0;
-    for (const k of await keptFor(m.id)) {
+    const kept = await keptFor(m.id);
+    if (mine !== opening) return;   // the model or page count changed meanwhile: the newer call opens it
+    for (const k of kept) {
       const t = readTransfers(k.raw)[0];
       if (!t) continue;
       const r = s.accept(t, k.unit);
@@ -106,9 +108,10 @@ async function openSession(): Promise<void> {
     log(L(`${m.id}（${pages} 頁）を開きました`, `Opened the ${m.id} (${pages} pages)`) + (read !== 0 ? L(`。前に受け取った ${read} 個を読み直しました`, `. Read back ${read} parts received before`) : ""));
     saveSettings();
   } catch (e) {
+    if (mine !== opening) return;
     session = undefined;
     log(L("開けません: ", "Cannot open: ") + (e as Error).message);
-  } finally { opening = false; }
+  }
   showPagesNote();
   updateAll();
 }
@@ -383,9 +386,21 @@ async function clearReceived(): Promise<void> {
   if (serial) { await notice(L("接続している間は消せません。［切断］してからにしてください。", "It cannot be cleared while connected. Disconnect first.")); return; }
   const kept = await keptFor(s.model.id);
   if (kept.length === 0) { await notice(L("消すものはありません。", "There is nothing to clear.")); return; }
-  if (!await confirmBox(L(`${s.model.id} の受け取ったもの（${kept.length} 個）を消して、最初からやり直します。\n\n消す前に、全部を 1 つのファイル（${s.model.id}-received.txt）にしてダウンロードします。間違えたときは［ファイルから読み込む］で戻せます。作った ROM ファイルは消しません。\n消しますか？`,
-    `This clears what came for the ${s.model.id} (${kept.length} parts) and starts afresh.\n\nAll of it is first downloaded as one file (${s.model.id}-received.txt); [Import from files] brings it back. The ROM files made are not touched.\nClear it?`), L("消す", "Clear"), L("やめる", "Cancel"))) return;
-  download(`${s.model.id}-received.txt`, kept.map(k => k.raw).join(""), "text/plain");
+  if (!await confirmBox(L(`${s.model.id} の受け取ったもの（${kept.length} 個）を消して、最初からやり直します。\n\n消す前に、全部を 1 つのファイル（${s.model.id}-received.txt）に保存します（保存しなければ消しません）。間違えたときは［ファイルから読み込む］で戻せます。作った ROM ファイルは消しません。\n消しますか？`,
+    `This clears what came for the ${s.model.id} (${kept.length} parts) and starts afresh.\n\nAll of it is first saved as one file (${s.model.id}-received.txt), and nothing is cleared unless it is saved; [Import from files] brings it back. The ROM files made are not touched.\nClear it?`), L("消す", "Clear"), L("やめる", "Cancel"))) return;
+  const name = `${s.model.id}-received.txt`, text = kept.map(k => k.raw).join("");
+  // Clear only after the backup is written: a download cannot tell whether the user cancelled its Save As.
+  const savePicker = (window as unknown as { showSaveFilePicker?: (o: object) => Promise<FileSystemFileHandle> }).showSaveFilePicker;
+  if (savePicker) {
+    try {
+      const w = await (await savePicker({ suggestedName: name, id: "received" })).createWritable();
+      await w.write(text); await w.close();
+    } catch (e) {
+      log((e as DOMException).name === "AbortError" ? L("消すのをやめました（予備のファイルを保存しなかったため）", "Not cleared (the backup file was not saved)")
+        : L(`予備のファイルを保存できないので、消しませんでした: ${(e as Error).message}`, `Not cleared, as the backup file could not be saved: ${(e as Error).message}`));
+      return;
+    }
+  } else download(name, text, "text/plain");
   try {
     await forget(s.model.id);
     log(L(`${s.model.id} の受け取ったもの ${kept.length} 個を消しました（${s.model.id}-received.txt に残してあります）`, `Cleared ${kept.length} parts of the ${s.model.id} (kept in ${s.model.id}-received.txt)`));

@@ -41,7 +41,7 @@ The page counts and ports are from [ht_deko's article](https://qiita.com/ht_deko
 | What failed the checks | Saved in `rejected` | Not kept (the log says why) |
 | ROM file | The save folder | A download |
 | Export for g800 | The save folder | A folder you choose (a download where the browser cannot) |
-| Clearing what came | Deletes the files | First downloads all of it as `<model>-received.txt`; loading that file brings it back |
+| Clearing what came | Deletes the files | First saves all of it as `<model>-received.txt` (nothing is cleared unless it is saved); loading that file brings it back |
 | Flow control | RS/CS, Xon/Xoff, none | RS/CS, none (Web Serial has no Xon/Xoff) |
 
 Nothing you receive leaves your browser and PC.
