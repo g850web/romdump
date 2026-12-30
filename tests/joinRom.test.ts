@@ -35,7 +35,7 @@ test("an 8 KB RAM page in four pieces, and bank files", () => {
   const pieces = new Map(["c000", "d000", "e000", "f000"].map((a, i) => [`rom00-${a}.ihx`, ascii(formatHex([[0x0200, p.slice(i * 0x1000, (i + 1) * 0x1000)]]))] as const));
   assert.deepEqual(joinRom(pieces).rom, p);
   pieces.delete("rom00-e000.ihx");
-  assert.throws(() => joinRom(pieces), /rom00-e000\.ihx/);
+  assert.throws(() => joinRom(pieces), /rom00-e000 /);
   assert.deepEqual(joinRom(new Map([["bank0.bin", page(0)], ["bank1.bin", page(1)], ["base.bin", concat(base, new Uint8Array(100))]])).rom, concat(base, page(0), page(1)));
 });
 
@@ -43,6 +43,7 @@ test("what cannot be joined", () => {
   assert.throws(() => joinRom(new Map([["rom01.bin", page(1)]])), /rom00/);
   assert.throws(() => joinRom(new Map([["rom00.bin", page(0)], ["rom02.bin", page(2)]])), /rom01.*rom02/s);
   assert.throws(() => joinRom(new Map([["rom00.bin", page(0).slice(1)]])), /16383/);
+  assert.throws(() => joinRom(new Map([["rom00.bin", page(0)], ["base.bin", base.slice(0, 32)]])), /base\.bin.*32/);
   const cut = formatHex([[0x1000, page(0)]]).split("\r\n");
   cut.splice(100, 1);   // a line lost on the way
   assert.throws(() => joinRom(new Map([["rom00.txt", ascii(cut.join("\r\n"))]])), /16 バイトがありません|16 of the/);

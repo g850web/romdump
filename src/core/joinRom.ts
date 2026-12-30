@@ -41,6 +41,7 @@ export function joinRom(files: ReadonlyMap<string, Uint8Array>): JoinedRom {
   const baseFile = pick(["base.bin", ...HEX.map(e => "base" + e)]);
   if (baseFile) {
     const b = isHex(baseFile.name) ? fromHex(baseFile.name, baseFile.data, BASE_SIZE) : baseFile.data;
+    if (b.length < BASE_SIZE) throw new Error(L(`${baseFile.name} は ${b.length} バイトです（${BASE_SIZE} バイト以上のはず）`, `${baseFile.name} is ${b.length} bytes (it should be ${BASE_SIZE} or more)`));
     const head = new Uint8Array(BASE_SIZE);
     head.set(b.subarray(0, BASE_SIZE));   // g800's base.bin may be longer: the RAM image is its first 64 bytes
     parts.push(head);
@@ -56,7 +57,7 @@ export function joinRom(files: ReadonlyMap<string, Uint8Array>): JoinedRom {
     }
     for (const names of pieces) {
       const piece = pick(names);
-      if (!piece) throw new Error(L(`${names[1]} がありません（RAM 8KB の機種で吸い出した 1 頁は、-c000 から -f000 までの 4 つです）`, `${names[1]} is missing (a page dumped on an 8 KB RAM machine is the four from -c000 to -f000)`));
+      if (!piece) throw new Error(L(`${names[0].slice(0, -4)} がありません（RAM 8KB の機種で吸い出した 1 頁は、-c000 から -f000 までの 4 つです）`, `${names[0].slice(0, -4)} is missing (a page dumped on an 8 KB RAM machine is the four from -c000 to -f000)`));
       parts.push(fromHex(piece.name, piece.data, PIECE));
     }
   }
